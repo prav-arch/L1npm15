@@ -191,7 +191,10 @@ class MLAnomalyDetector:
                 'ru_count': ru_count,
                 'missing_responses': missing_responses,
                 'avg_response_time': avg_response_time,
-                'latency_violations': latency_violations
+                'latency_violations': latency_violations,
+                'du_packets_info': du_packets,
+                'ru_packets_info': ru_packets,
+                'response_times': response_times
             })
         
         return np.array(features), packet_metadata
@@ -298,28 +301,42 @@ class MLAnomalyDetector:
         for idx in high_conf_anomalies:
             meta = metadata[idx]
             
-            print(f"\nANOMALY #{idx + 1} - Time Window: {meta['window_time']:.3f}s")
+            print(f"\nLINE {idx + 1}: ANOMALY DETECTED - Time Window: {meta['window_time']:.3f}s")
+            print(f"*** FRONTHAUL ISSUE BETWEEN DU TO RU ***")
+            print(f"DU MAC: {self.DU_MAC}")
+            print(f"RU MAC: {self.RU_MAC}")
             print(f"  DU Packets: {meta['du_count']}")
             print(f"  RU Packets: {meta['ru_count']}")
             print(f"  Missing Responses: {meta['missing_responses']}")
             print(f"  Avg Response Time: {meta['avg_response_time']:.1f}μs")
             print(f"  Latency Violations: {meta['latency_violations']}")
             
-            # Classify anomaly type
+            # Classify anomaly type and provide detailed analysis
+            issue_found = False
             if meta['missing_responses'] > 0:
                 communication_failures.append(idx)
-                print("  TYPE: COMMUNICATION FAILURE")
+                print(f"  ISSUE TYPE: COMMUNICATION FAILURE")
+                print(f"  DETAILS: DU ({self.DU_MAC}) sent {meta['du_count']} packets but RU ({self.RU_MAC}) failed to respond to {meta['missing_responses']} packets")
+                issue_found = True
             
             if meta['avg_response_time'] > 100:
                 timing_violations.append(idx)
-                print("  TYPE: TIMING VIOLATION")
+                print(f"  ISSUE TYPE: TIMING VIOLATION")
+                print(f"  DETAILS: Response time {meta['avg_response_time']:.1f}μs exceeds 100μs threshold between DU ({self.DU_MAC}) and RU ({self.RU_MAC})")
+                issue_found = True
             
             if meta['latency_violations'] > meta['du_count'] * 0.3:
                 synchronization_issues.append(idx)
-                print("  TYPE: SYNCHRONIZATION ISSUE")
+                print(f"  ISSUE TYPE: SYNCHRONIZATION ISSUE")
+                print(f"  DETAILS: {meta['latency_violations']} out of {meta['du_count']} packets exceeded latency threshold in DU-RU communication")
+                issue_found = True
+            
+            if not issue_found:
+                print(f"  ISSUE TYPE: GENERAL ANOMALY")
+                print(f"  DETAILS: Abnormal communication pattern detected between DU ({self.DU_MAC}) and RU ({self.RU_MAC})")
         
         # Summary analysis
-        print(f"\nANOMALY CLASSIFICATION SUMMARY:")
+        print(f"\nFRONTHAUL ANOMALY CLASSIFICATION SUMMARY:")
         print(f"Communication Failures: {len(communication_failures)}")
         print(f"Timing Violations: {len(timing_violations)}")
         print(f"Synchronization Issues: {len(synchronization_issues)}")
