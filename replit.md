@@ -4,7 +4,7 @@
 
 This is a full-stack web application designed for L1 network troubleshooting and anomaly detection, specifically focused on 5G network monitoring. The system analyzes PCAP files and network logs to detect various types of anomalies including fronthaul issues, UE events, MAC address irregularities, and protocol violations. It features real-time analysis, AI-powered recommendations through TSLAM integration, and a comprehensive dashboard for monitoring network health.
 
-**Latest Update (2025-08-03)**: Added comprehensive UE Attach/Detach event analyzer for HDF5-converted text files. System now provides dual-layer anomaly detection: PCAP-based DU-RU communication analysis and UE mobility event analysis. Both systems output consistent fronthaul issue reporting with line numbers and MAC address identification.
+**Latest Update (2025-08-03)**: Created unified folder-based anomaly analyzer that automatically processes all PCAP and HDF5-converted text files from a single directory. Added three analysis tools: `unified_l1_analyzer.py` for single files, `folder_anomaly_analyzer.py` for batch processing, and comprehensive documentation. System provides dual-layer anomaly detection with consistent fronthaul issue reporting, ML ensemble voting, and detailed summary reports.
 
 ## User Preferences
 
@@ -46,6 +46,8 @@ Preferred communication style: Simple, everyday language.
 ### Processing Services (Python)
 - **PCAP Processor**: Analyzes network packet captures using Scapy with 4-algorithm ML ensemble
 - **UE Event Analyzer**: Advanced HDF5-to-text parser for UE Attach/Detach event anomaly detection
+- **Unified Analyzer**: Single-file processor for both PCAP and text files with auto-detection
+- **Folder Analyzer**: Batch processor for entire directories with comprehensive reporting
 - **ML Anomaly Detection**: Isolation Forest, DBSCAN, One-Class SVM, LOF algorithms for real-time monitoring
 - **ClickHouse Client**: Alternative data storage for high-volume analytics
 - **TSLAM Service**: AI model integration for generating troubleshooting recommendations
@@ -102,7 +104,10 @@ Preferred communication style: Simple, everyday language.
 - **Dual-Layer Analysis**: PCAP-based DU-RU communication + UE event mobility detection
 - **Advanced ML Algorithms**: 4-algorithm ensemble voting for high-confidence anomaly detection
 - **HDF5 Text Processing**: Flexible parser for multiple text formats from HDF5 conversions
-- **Comprehensive Reporting**: Line-by-line issue identification with MAC address reporting
+- **Batch Processing**: Folder-based analyzer processes all files automatically
+- **Unified Interface**: Single command handles both PCAP and text files
+- **Comprehensive Reporting**: Line-by-line issue identification with MAC address reporting and summary reports
+- **Auto-Detection**: Automatically detects file types and processing requirements
 - **Real-time Processing**: Live updates during file analysis
 - **AI Integration**: TSLAM 4B model for expert-level troubleshooting recommendations
 - **Responsive Design**: Mobile-friendly interface with Tailwind CSS
