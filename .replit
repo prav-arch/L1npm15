@@ -4,7 +4,7 @@ hidden = [".config", ".git", "generated-icon.png", "node_modules", "dist"]
 
 [nix]
 channel = "stable-24_05"
-packages = ["glibcLocales", "imagemagickBig", "sox", "tcpdump", "wireshark"]
+packages = ["clickhouse", "glibcLocales", "imagemagickBig", "sox", "tcpdump", "wireshark"]
 
 [deployment]
 deploymentTarget = "autoscale"
