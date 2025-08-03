@@ -4,7 +4,7 @@
 
 This is a full-stack web application designed for L1 network troubleshooting and anomaly detection, specifically focused on 5G network monitoring. The system analyzes PCAP files and network logs to detect various types of anomalies including fronthaul issues, UE events, MAC address irregularities, and protocol violations. It features real-time analysis, AI-powered recommendations through TSLAM integration, and a comprehensive dashboard for monitoring network health.
 
-**Latest Update (2025-08-01)**: Port configuration changed from 5000 to 8090 due to conflicts. System now uses only ClickHouse database data - no dummy/mock data is displayed. UI simplified to Dashboard and Anomalies tabs only.
+**Latest Update (2025-08-03)**: Added comprehensive UE Attach/Detach event analyzer for HDF5-converted text files. System now provides dual-layer anomaly detection: PCAP-based DU-RU communication analysis and UE mobility event analysis. Both systems output consistent fronthaul issue reporting with line numbers and MAC address identification.
 
 ## User Preferences
 
@@ -44,8 +44,9 @@ Preferred communication style: Simple, everyday language.
 - **Error Handling**: Centralized error handling middleware
 
 ### Processing Services (Python)
-- **PCAP Processor**: Analyzes network packet captures using Scapy
-- **UE Event Analyzer**: Processes user equipment events from log files
+- **PCAP Processor**: Analyzes network packet captures using Scapy with 4-algorithm ML ensemble
+- **UE Event Analyzer**: Advanced HDF5-to-text parser for UE Attach/Detach event anomaly detection
+- **ML Anomaly Detection**: Isolation Forest, DBSCAN, One-Class SVM, LOF algorithms for real-time monitoring
 - **ClickHouse Client**: Alternative data storage for high-volume analytics
 - **TSLAM Service**: AI model integration for generating troubleshooting recommendations
 
@@ -98,9 +99,10 @@ Preferred communication style: Simple, everyday language.
 - **Environment**: Uses DATABASE_URL for PostgreSQL connection
 
 ### Key Features
-- **Hot Module Replacement**: Development-time code updates
-- **TypeScript**: Full type safety across frontend and backend
-- **Shared Schema**: Common types between client and server
+- **Dual-Layer Analysis**: PCAP-based DU-RU communication + UE event mobility detection
+- **Advanced ML Algorithms**: 4-algorithm ensemble voting for high-confidence anomaly detection
+- **HDF5 Text Processing**: Flexible parser for multiple text formats from HDF5 conversions
+- **Comprehensive Reporting**: Line-by-line issue identification with MAC address reporting
 - **Real-time Processing**: Live updates during file analysis
-- **AI Integration**: On-demand troubleshooting recommendations
+- **AI Integration**: TSLAM 4B model for expert-level troubleshooting recommendations
 - **Responsive Design**: Mobile-friendly interface with Tailwind CSS
