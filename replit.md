@@ -4,7 +4,7 @@
 
 This is a full-stack web application designed for L1 network troubleshooting and anomaly detection, specifically focused on 5G network monitoring. The system analyzes PCAP files and network logs to detect various types of anomalies including fronthaul issues, UE events, MAC address irregularities, and protocol violations. It features real-time analysis, AI-powered recommendations through TSLAM integration, and a comprehensive dashboard for monitoring network health.
 
-**Latest Update (2025-08-03)**: Created unified folder-based anomaly analyzer that automatically processes all PCAP and HDF5-converted text files from a single directory. Added three analysis tools: `unified_l1_analyzer.py` for single files, `folder_anomaly_analyzer.py` for batch processing, and comprehensive documentation. System provides dual-layer anomaly detection with consistent fronthaul issue reporting, ML ensemble voting, and detailed summary reports.
+**Latest Update (2025-08-03)**: Completed comprehensive L1 Anomaly Detection System with PostgreSQL database integration, enhanced folder-based batch processing, and professional console reporting. Created database tables (anomalies, processed_files, sessions, metrics), implemented enhanced summary reports with network health assessment, severity analysis, and immediate action plans. System provides dual-layer anomaly detection with ML ensemble voting, consistent fronthaul issue reporting, and comprehensive documentation (DATABASE_SETUP_GUIDE.md, COMPLETE_SETUP_GUIDE.md).
 
 ## User Preferences
 

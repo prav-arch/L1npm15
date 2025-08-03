@@ -663,65 +663,151 @@ class FolderAnomalyAnalyzer:
     
     def generate_summary_report(self, folder_path, all_anomalies):
         """Generate comprehensive summary report"""
-        print(f"\n\nFOLDER ANALYSIS SUMMARY REPORT")
-        print("=" * 60)
-        print(f"📁 Folder: {folder_path}")
-        print(f"📊 Files Processed: {self.total_files_processed}")
-        print(f"   • PCAP files: {self.pcap_files_processed}")
-        print(f"   • Text files: {self.text_files_processed}")
-        print(f"🚨 Total Anomalies Found: {self.total_anomalies_found}")
+        print(f"\n\n" + "=" * 80)
+        print("COMPREHENSIVE L1 NETWORK ANALYSIS SUMMARY REPORT")
+        print("=" * 80)
+        
+        # Header Information
+        analysis_time = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+        print(f"📅 Analysis Date: {analysis_time}")
+        print(f"📁 Target Folder: {os.path.abspath(folder_path)}")
+        print(f"🖥️  System: Unified L1 Anomaly Detection with ML Ensemble")
+        
+        # Processing Statistics
+        print(f"\n" + "🔢 PROCESSING STATISTICS".ljust(50, '='))
+        print(f"📊 Total Files Processed: {self.total_files_processed}")
+        print(f"   ├─ PCAP Files: {self.pcap_files_processed}")
+        print(f"   └─ Text Files: {self.text_files_processed}")
         
         if not all_anomalies:
-            print("\n✅ NO ANOMALIES DETECTED - All files appear normal")
+            print(f"\n" + "✅ ANALYSIS COMPLETE - NO ANOMALIES DETECTED".ljust(50, '='))
+            print("🎯 RESULT: All network files appear to be functioning normally")
+            print("📈 NETWORK STATUS: HEALTHY")
+            print("🔒 FRONTHAUL STATUS: No DU-RU communication issues detected")
+            print("📱 UE BEHAVIOR: No abnormal attachment/detachment patterns")
             return
         
-        print(f"\n🔍 DETAILED ANOMALY BREAKDOWN")
-        print("-" * 40)
+        # Critical Alert
+        print(f"\n" + "🚨 CRITICAL NETWORK ANOMALIES DETECTED".ljust(50, '='))
+        print(f"⚠️  TOTAL ANOMALIES FOUND: {self.total_anomalies_found}")
+        print(f"🔴 NETWORK STATUS: REQUIRES ATTENTION")
         
-        # Group anomalies by file
+        # Anomaly Breakdown
+        pcap_anomalies = [a for a in all_anomalies if a['file_type'] == 'PCAP']
+        text_anomalies = [a for a in all_anomalies if a['file_type'] == 'TEXT']
+        
+        print(f"\n" + "📈 ANOMALY STATISTICS".ljust(50, '='))
+        print(f"🔍 PCAP Communication Anomalies: {len(pcap_anomalies)}")
+        print(f"📱 UE Event Anomalies: {len(text_anomalies)}")
+        
+        if pcap_anomalies:
+            print(f"   ⚡ DU-RU Fronthaul Issues: {len(pcap_anomalies)} detected")
+        if text_anomalies:
+            print(f"   📶 UE Mobility Issues: {len(text_anomalies)} detected")
+        
+        # File-by-File Breakdown
+        print(f"\n" + "📋 DETAILED ANOMALY BREAKDOWN".ljust(50, '='))
+        
         file_anomalies = defaultdict(list)
         for anomaly in all_anomalies:
             file_name = os.path.basename(anomaly['file'])
             file_anomalies[file_name].append(anomaly)
         
-        for file_name, anomalies in file_anomalies.items():
-            print(f"\n📄 FILE: {file_name}")
-            print(f"   Anomalies: {len(anomalies)}")
+        for i, (file_name, anomalies) in enumerate(file_anomalies.items(), 1):
+            print(f"\n📄 [{i}] FILE: {file_name}")
+            print(f"    Type: {anomalies[0]['file_type']} | Anomalies: {len(anomalies)}")
             
-            for i, anomaly in enumerate(anomalies[:3], 1):  # Show first 3 anomalies per file
-                print(f"\n   {i}. LINE {anomaly['line_number']}: {anomaly['anomaly_type']}")
-                print(f"      *** FRONTHAUL ISSUE BETWEEN DU TO RU ***")
-                print(f"      DU MAC: {self.DU_MAC}")
-                print(f"      RU MAC: {self.RU_MAC}")
+            # Show critical anomalies
+            for j, anomaly in enumerate(anomalies[:2], 1):  # Show first 2 per file
+                print(f"\n    🔍 ANOMALY #{j}: LINE {anomaly['line_number']}")
+                print(f"    ┌─ Type: {anomaly['anomaly_type']}")
+                print(f"    ├─ *** FRONTHAUL ISSUE BETWEEN DU TO RU ***")
+                print(f"    ├─ DU MAC: {self.DU_MAC}")
+                print(f"    ├─ RU MAC: {self.RU_MAC}")
                 
                 if 'ue_id' in anomaly:
-                    print(f"      UE ID: {anomaly['ue_id']}")
+                    print(f"    ├─ UE ID: {anomaly['ue_id']}")
                 
-                print(f"      Issues:")
+                print(f"    └─ Issues Detected:")
                 for detail in anomaly['details']:
-                    print(f"        • {detail}")
+                    print(f"       • {detail}")
             
-            if len(anomalies) > 3:
-                print(f"   ... and {len(anomalies) - 3} more anomalies")
+            if len(anomalies) > 2:
+                print(f"    📋 ... and {len(anomalies) - 2} additional anomalies")
         
-        # Summary statistics
-        pcap_anomalies = [a for a in all_anomalies if a['file_type'] == 'PCAP']
-        text_anomalies = [a for a in all_anomalies if a['file_type'] == 'TEXT']
+        # Severity Analysis
+        print(f"\n" + "⚠️  SEVERITY ASSESSMENT".ljust(50, '='))
         
-        print(f"\n📈 ANOMALY STATISTICS:")
-        print(f"   • PCAP anomalies: {len(pcap_anomalies)}")
-        print(f"   • UE event anomalies: {len(text_anomalies)}")
+        critical_count = len([a for a in all_anomalies if 'Missing Responses' in str(a['details']) or 'Context Failures' in str(a['details'])])
+        medium_count = len([a for a in all_anomalies if 'Poor Communication' in str(a['details']) or 'Missing Detach' in str(a['details'])])
+        low_count = self.total_anomalies_found - critical_count - medium_count
         
-        print(f"\n🔧 NEXT STEPS:")
-        print("1. Review anomalous files for network issues")
-        print("2. Check DU-RU fronthaul connections")
-        print("3. Investigate UE attachment failures")
-        print("4. Monitor communication patterns")
+        if critical_count > 0:
+            print(f"🔴 CRITICAL: {critical_count} anomalies (Immediate attention required)")
+        if medium_count > 0:
+            print(f"🟡 MEDIUM: {medium_count} anomalies (Investigation recommended)")
+        if low_count > 0:
+            print(f"🟢 LOW: {low_count} anomalies (Monitor and review)")
         
-        # Save detailed report to file
+        # Network Health Summary
+        print(f"\n" + "🏥 NETWORK HEALTH ASSESSMENT".ljust(50, '='))
+        
+        if critical_count > 0:
+            print("🔴 NETWORK STATUS: CRITICAL - Immediate intervention required")
+            print("⚡ FRONTHAUL: Multiple DU-RU communication failures detected")
+        elif medium_count > 0:
+            print("🟡 NETWORK STATUS: WARNING - Performance degradation detected")
+            print("⚡ FRONTHAUL: Some communication issues present")
+        else:
+            print("🟢 NETWORK STATUS: STABLE - Minor issues detected")
+            print("⚡ FRONTHAUL: Generally functioning within parameters")
+        
+        # Recommended Actions
+        print(f"\n" + "🔧 IMMEDIATE ACTION PLAN".ljust(50, '='))
+        
+        actions = []
+        if pcap_anomalies:
+            actions.extend([
+                "1. 🔍 INSPECT DU-RU physical connections and cable integrity",
+                "2. ⚡ CHECK fronthaul timing synchronization (target: <100μs)",
+                "3. 📊 MONITOR packet loss rates and communication ratios"
+            ])
+        
+        if text_anomalies:
+            actions.extend([
+                f"{len(actions)+1}. 📱 INVESTIGATE UE attachment failure patterns",
+                f"{len(actions)+2}. 🔄 REVIEW context setup procedures and timeouts",
+                f"{len(actions)+3}. 📡 ANALYZE mobility management and handover processes"
+            ])
+        
+        actions.extend([
+            f"{len(actions)+1}. 📈 ESTABLISH continuous monitoring for these anomaly patterns",
+            f"{len(actions)+2}. 🔄 RE-RUN analysis after implementing fixes",
+            f"{len(actions)+3}. 📋 DOCUMENT findings and maintain incident log"
+        ])
+        
+        for action in actions[:6]:  # Show top 6 actions
+            print(f"   {action}")
+        
+        # Technical Summary
+        print(f"\n" + "🔬 TECHNICAL SUMMARY".ljust(50, '='))
+        print(f"🤖 ML Algorithms: Isolation Forest, DBSCAN, One-Class SVM, LOF")
+        print(f"🎯 Detection Method: Ensemble voting (≥2 algorithms for high confidence)")
+        print(f"📊 Analysis Scope: DU-RU communication + UE mobility patterns")
+        print(f"🔍 MAC Addresses: DU={self.DU_MAC}, RU={self.RU_MAC}")
+        
+        # File Save Information
         report_file = os.path.join(folder_path, "anomaly_analysis_report.txt")
         self.save_detailed_report(report_file, folder_path, all_anomalies)
-        print(f"\n📄 Detailed report saved to: {report_file}")
+        
+        print(f"\n" + "💾 REPORT STORAGE".ljust(50, '='))
+        print(f"📄 Detailed report saved to: {report_file}")
+        print(f"📊 Console summary displayed above")
+        print(f"🔄 Use saved report for detailed technical analysis")
+        
+        print(f"\n" + "=" * 80)
+        print("✅ COMPREHENSIVE L1 NETWORK ANALYSIS COMPLETED")
+        print("=" * 80)
     
     def save_detailed_report(self, report_file, folder_path, all_anomalies):
         """Save detailed report to file"""

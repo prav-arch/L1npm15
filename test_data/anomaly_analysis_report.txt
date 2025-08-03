@@ -1,8 +1,8 @@
 L1 NETWORK ANOMALY ANALYSIS REPORT
 ==================================================
-Analysis Date: 2025-08-03 16:37:11
+Analysis Date: 2025-08-03 17:33:13
 Folder: test_data
-Files Processed: 2
+Files Processed: 3
 Anomalies Found: 4
 
 ANOMALY: sample_file1.txt
