@@ -112,23 +112,90 @@ def create_clickhouse_schema():
         client.command(metrics_schema)
         print("✅ Metrics table created")
         
-        # Insert sample data to test the system
-        print("\n📊 Inserting sample anomaly data...")
+        # Insert comprehensive sample data to test the system
+        print("\n📊 Inserting comprehensive anomaly test data...")
         
+        # Clear existing test data
+        client.command("TRUNCATE TABLE anomalies")
+        
+        # Create comprehensive test anomalies
         sample_anomalies = [
+            # Fronthaul DU-RU Communication Issues
             (
-                1, '/test/sample.pcap', 'pcap', 150, 'DU-RU Communication', 'high',
-                '*** FRONTHAUL ISSUE BETWEEN DU TO RU *** - DU-RU Communication',
-                '{"missing_responses": 5, "communication_ratio": 0.65}',
+                1001, '/analysis/fronthaul_capture_001.pcap', 'pcap', 150, 'DU-RU Communication', 'high',
+                '*** FRONTHAUL ISSUE BETWEEN DU TO RU *** - Missing RU Response Packets',
+                '{"missing_responses": 5, "communication_ratio": 0.65, "latency_violations": 3}',
                 '', '00:11:22:33:44:67', '6c:ad:ad:00:03:2a',
-                datetime.now(), 'active'
+                '2025-08-05 17:45:30', 'active'
             ),
             (
-                2, '/test/ue_events.txt', 'log', 75, 'UE Event Pattern', 'critical',
-                '*** FRONTHAUL ISSUE BETWEEN DU TO RU *** - UE Event Pattern',
-                '{"failed_attaches": 3, "context_failures": 2}',
+                1002, '/analysis/timing_sync_002.pcap', 'pcap', 275, 'Timing Synchronization', 'critical',
+                '*** FRONTHAUL ISSUE BETWEEN DU TO RU *** - Ultra-Low Latency Violation (>100μs)',
+                '{"latency_measured": 150, "threshold": 100, "jitter": 25, "packet_loss": 0.5}',
+                '', '00:11:22:33:44:67', '6c:ad:ad:00:03:2a',
+                '2025-08-05 17:46:15', 'active'
+            ),
+            (
+                1003, '/analysis/mac_mismatch_003.pcap', 'pcap', 89, 'MAC Address Anomaly', 'medium',
+                '*** FRONTHAUL ISSUE BETWEEN DU TO RU *** - Unexpected MAC Address Pattern',
+                '{"expected_du_mac": "00:11:22:33:44:67", "found_mac": "00:11:22:33:44:68", "frequency": 12}',
+                '', '00:11:22:33:44:68', '6c:ad:ad:00:03:2a',
+                '2025-08-05 17:47:02', 'active'
+            ),
+            
+            # UE Event Pattern Anomalies
+            (
+                2001, '/logs/ue_attach_events_001.txt', 'log', 45, 'UE Event Pattern', 'critical',
+                '*** FRONTHAUL ISSUE BETWEEN DU TO RU *** - UE Attach Failure Pattern',
+                '{"failed_attaches": 8, "success_rate": 0.12, "context_failures": 5, "timeout_events": 3}',
                 '460110123456789', '00:11:22:33:44:67', '6c:ad:ad:00:03:2a',
-                datetime.now(), 'active'
+                '2025-08-05 17:48:20', 'active'
+            ),
+            (
+                2002, '/logs/mobility_events_002.txt', 'log', 127, 'UE Mobility Issue', 'high',
+                '*** FRONTHAUL ISSUE BETWEEN DU TO RU *** - Handover Failure Sequence',
+                '{"handover_attempts": 4, "successful_handovers": 1, "signal_drops": 3}',
+                '460110987654321', '00:11:22:33:44:67', '6c:ad:ad:00:03:2a',
+                '2025-08-05 17:49:45', 'active'
+            ),
+            (
+                2003, '/logs/context_setup_003.txt', 'log', 203, 'Context Setup Failure', 'medium',
+                '*** FRONTHAUL ISSUE BETWEEN DU TO RU *** - Context Setup Timeout',
+                '{"setup_attempts": 6, "timeout_count": 4, "avg_setup_time": 250}',
+                '460111234567890', '00:11:22:33:44:67', '6c:ad:ad:00:03:2a',
+                '2025-08-05 17:50:12', 'investigating'
+            ),
+            
+            # Protocol Violation Anomalies
+            (
+                3001, '/captures/protocol_errors_001.pcap', 'pcap', 412, 'Protocol Violation', 'high',
+                '*** FRONTHAUL ISSUE BETWEEN DU TO RU *** - Invalid Frame Structure',
+                '{"malformed_frames": 7, "crc_errors": 2, "sequence_violations": 5}',
+                '', '00:11:22:33:44:67', '6c:ad:ad:00:03:2a',
+                '2025-08-05 17:51:33', 'active'
+            ),
+            (
+                3002, '/captures/bandwidth_violation_002.pcap', 'pcap', 568, 'Bandwidth Violation', 'critical',
+                '*** FRONTHAUL ISSUE BETWEEN DU TO RU *** - Bandwidth Threshold Exceeded',
+                '{"measured_bandwidth": 12.5, "threshold": 10.0, "peak_usage": 15.2}',
+                '', '00:11:22:33:44:67', '6c:ad:ad:00:03:2a',
+                '2025-08-05 17:52:18', 'active'
+            ),
+            
+            # Historical Resolved Issues
+            (
+                4001, '/archive/resolved_timing_001.pcap', 'pcap', 95, 'Timing Synchronization', 'medium',
+                '*** FRONTHAUL ISSUE BETWEEN DU TO RU *** - Jitter Threshold Exceeded (Resolved)',
+                '{"jitter_measured": 75, "threshold": 50, "correction_applied": true}',
+                '', '00:11:22:33:44:67', '6c:ad:ad:00:03:2a',
+                '2025-08-05 16:30:00', 'resolved'
+            ),
+            (
+                4002, '/archive/resolved_ue_002.txt', 'log', 234, 'UE Event Pattern', 'low',
+                '*** FRONTHAUL ISSUE BETWEEN DU TO RU *** - Minor Attachment Delay (Resolved)',
+                '{"avg_attach_time": 1.2, "threshold": 1.0, "improvement": 0.3}',
+                '460112345678901', '00:11:22:33:44:67', '6c:ad:ad:00:03:2a',
+                '2025-08-05 16:15:00', 'resolved'
             )
         ]
         
@@ -138,18 +205,89 @@ def create_clickhouse_schema():
             'ru_mac', 'timestamp', 'status'
         ])
         
-        print("✅ Sample anomaly data inserted")
+        print("✅ Comprehensive anomaly test data inserted (10 records)")
         
-        # Test query
+        # Insert sample processed files
+        print("📂 Inserting processed files data...")
+        
+        sample_files = [
+            (1, 'fronthaul_capture_001.pcap', 'pcap', 2048576, '2025-08-05 17:45:00', 'completed', 3, 1250, ''),
+            (2, 'ue_attach_events_001.txt', 'log', 524288, '2025-08-05 17:48:00', 'completed', 2, 890, ''),
+            (3, 'protocol_errors_001.pcap', 'pcap', 1572864, '2025-08-05 17:51:00', 'completed', 2, 1100, ''),
+            (4, 'current_analysis.pcap', 'pcap', 3145728, '2025-08-05 17:55:00', 'processing', 0, 0, ''),
+            (5, 'failed_capture.pcap', 'pcap', 1048576, '2025-08-05 17:30:00', 'failed', 0, 500, 'File corruption detected')
+        ]
+        
+        client.insert('processed_files', sample_files, column_names=[
+            'id', 'filename', 'file_type', 'file_size', 'upload_date', 
+            'processing_status', 'anomalies_found', 'processing_time', 'error_message'
+        ])
+        
+        print("✅ Processed files test data inserted (5 records)")
+        
+        # Insert analysis sessions
+        print("📊 Inserting analysis sessions...")
+        
+        sample_sessions = [
+            (1, 'session_20250805_001', '2025-08-05 17:45:00', '2025-08-05 17:47:30', 1250, 3),
+            (2, 'session_20250805_002', '2025-08-05 17:48:00', '2025-08-05 17:49:15', 890, 2),
+            (3, 'session_20250805_003', '2025-08-05 17:51:00', '2025-08-05 17:52:45', 1100, 2),
+            (4, 'session_20250805_004', '2025-08-05 17:55:00', None, 0, 0)
+        ]
+        
+        client.insert('sessions', sample_sessions, column_names=[
+            'id', 'session_id', 'start_time', 'end_time', 'packets_analyzed', 'anomalies_detected'
+        ])
+        
+        print("✅ Analysis sessions test data inserted (4 records)")
+        
+        # Verification queries
+        print("\n🔍 Verifying database content...")
+        
+        # Count anomalies
         result = client.query("SELECT count() FROM anomalies")
-        count = result.result_rows[0][0] if result.result_rows else 0
-        print(f"✅ Verification: {count} anomalies in database")
+        anomaly_count = result.result_rows[0][0] if result.result_rows else 0
+        print(f"✅ Total anomalies: {anomaly_count}")
+        
+        # Count by severity
+        result = client.query("SELECT severity, count() FROM anomalies GROUP BY severity ORDER BY severity")
+        print("📊 Anomalies by severity:")
+        for row in result.result_rows:
+            print(f"   - {row[0]}: {row[1]} records")
+        
+        # Count by type
+        result = client.query("SELECT anomaly_type, count() FROM anomalies GROUP BY anomaly_type ORDER BY count() DESC")
+        print("📋 Anomalies by type:")
+        for row in result.result_rows:
+            print(f"   - {row[0]}: {row[1]} records")
+        
+        # Sample recent anomalies
+        result = client.query("SELECT id, packet_number, anomaly_type, severity FROM anomalies ORDER BY timestamp DESC LIMIT 3")
+        print("🕒 Recent anomalies (sample):")
+        for row in result.result_rows:
+            print(f"   - ID {row[0]}: Packet #{row[1]} - {row[2]} ({row[3]})")
+        
+        # Verify files and sessions
+        file_result = client.query("SELECT count() FROM processed_files")
+        session_result = client.query("SELECT count() FROM sessions")
+        
+        file_count = file_result.result_rows[0][0] if file_result.result_rows else 0
+        session_count = session_result.result_rows[0][0] if session_result.result_rows else 0
+        
+        print(f"📂 Processed files: {file_count}")
+        print(f"📊 Analysis sessions: {session_count}")
         
         print("\n🎉 ClickHouse setup completed successfully!")
         print("🔧 Database: l1_anomaly_detection")
         print("📋 Tables: anomalies, processed_files, sessions, metrics")
         print("💾 Engine: MergeTree with time-series optimization")
-        print("\n🚀 Your system is ready to connect to ClickHouse database!")
+        print("\n🔗 Connection details:")
+        print("   Host: localhost:8123")
+        print("   Database: l1_anomaly_detection")
+        print("   Username: default")
+        print("\n🚀 Your L1 Troubleshooting system is ready!")
+        print("💡 The frontend should now display all test anomalies with packet numbers")
+        print("🔍 Each anomaly includes 'Get Recommendations' functionality")
         
         return True
         
