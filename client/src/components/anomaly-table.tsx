@@ -189,8 +189,15 @@ export default function AnomalyTable() {
                         {getTypeLabel(anomaly.type)}
                       </span>
                     </TableCell>
-                    <TableCell className="max-w-md truncate">
-                      {anomaly.description}
+                    <TableCell className="max-w-md">
+                      <div className="space-y-1">
+                        <div className="truncate">{anomaly.description}</div>
+                        {anomaly.packet_number && (
+                          <div className="text-xs text-blue-600 font-mono">
+                            Packet #{anomaly.packet_number}
+                          </div>
+                        )}
+                      </div>
                     </TableCell>
                     <TableCell className="whitespace-nowrap text-slate-600">
                       {anomaly.source_file}

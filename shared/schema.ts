@@ -10,10 +10,12 @@ export const anomalies = pgTable("anomalies", {
   description: text("description").notNull(),
   severity: text("severity").notNull(), // 'high', 'medium', 'low'
   source_file: text("source_file").notNull(),
+  packet_number: integer("packet_number").default(1),
   mac_address: text("mac_address"),
   ue_id: text("ue_id"),
   details: jsonb("details"), // Additional structured data
   status: text("status").notNull().default('open'), // 'open', 'investigating', 'resolved'
+  recommendation: text("recommendation"),
 });
 
 export const processed_files = pgTable("processed_files", {

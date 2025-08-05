@@ -35,22 +35,23 @@ class ClickHouseFolderAnalyzer:
         # Initialize analyzers
         self.unified_analyzer = UnifiedL1Analyzer()
         
-        # ClickHouse connection (simulate for now)
+        # ClickHouse connection to local database
         self.clickhouse_available = False
         try:
             self.client = clickhouse_connect.get_client(
                 host=clickhouse_host,
                 port=clickhouse_port,
                 username='default',
-                password=''
+                password='',
+                database='l1_anomaly_detection'
             )
             # Test connection
-            self.client.command('SELECT 1')
+            result = self.client.command('SELECT 1')
             self.clickhouse_available = True
             print("🗄️  ClickHouse database connected successfully")
         except Exception as e:
-            print(f"⚠️  ClickHouse not available: {e}")
-            print("📊 Running in console-only mode with enhanced reporting")
+            print(f"⚠️  ClickHouse connection failed: {e}")
+            print("📊 Running in console-only mode")
             self.client = None
     
     def scan_folder(self, folder_path):
@@ -167,7 +168,7 @@ class ClickHouseFolderAnalyzer:
                     int(f"{session_id}{i:04d}"),  # Unique ID
                     anomaly['file'],
                     anomaly['file_type'],
-                    anomaly['line_number'],
+                    anomaly['packet_number'],
                     anomaly['anomaly_type'],
                     'high' if 'Critical' in str(anomaly['details']) else 'medium',
                     f"*** FRONTHAUL ISSUE BETWEEN DU TO RU *** - {anomaly['anomaly_type']}",
@@ -182,7 +183,7 @@ class ClickHouseFolderAnalyzer:
             
             # Bulk insert anomalies
             self.client.insert('anomalies', anomaly_records, column_names=[
-                'id', 'file_path', 'file_type', 'line_number', 'anomaly_type',
+                'id', 'file_path', 'file_type', 'packet_number', 'anomaly_type',
                 'severity', 'description', 'details', 'ue_id', 'du_mac', 
                 'ru_mac', 'timestamp', 'status'
             ])
@@ -213,7 +214,7 @@ class ClickHouseFolderAnalyzer:
                         anomaly_record = {
                             'file': file_path,
                             'file_type': file_type,
-                            'line_number': anomaly.get('packet_number', 1),
+                            'packet_number': anomaly.get('packet_number', 1),
                             'anomaly_type': 'DU-RU Communication',
                             'details': [
                                 f"Missing Responses: {anomaly.get('missing_responses', 0)} DU packets without RU replies",
@@ -234,7 +235,7 @@ class ClickHouseFolderAnalyzer:
                         anomaly_record = {
                             'file': file_path,
                             'file_type': file_type,
-                            'line_number': ue_data.get('first_seen_line', 1),
+                            'packet_number': ue_data.get('first_seen_line', 1),
                             'anomaly_type': 'UE Event Pattern',
                             'ue_id': ue_id,
                             'details': self.get_ue_anomaly_details(ue_data)
@@ -344,7 +345,7 @@ class ClickHouseFolderAnalyzer:
             
             # Show critical anomalies
             for j, anomaly in enumerate(anomalies[:2], 1):  # Show first 2 per file
-                print(f"\n    🔍 ANOMALY #{j}: LINE {anomaly['line_number']}")
+                print(f"\n    🔍 ANOMALY #{j}: PACKET #{anomaly['packet_number']}")
                 print(f"    ┌─ Type: {anomaly['anomaly_type']}")
                 print(f"    ├─ *** FRONTHAUL ISSUE BETWEEN DU TO RU ***")
                 print(f"    ├─ DU MAC: {self.DU_MAC}")

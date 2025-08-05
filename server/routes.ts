@@ -267,5 +267,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get recommendation for anomaly
+  app.get("/api/anomalies/:id/recommendation", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const anomaly = await storage.getAnomaly(id);
+      
+      if (!anomaly) {
+        return res.status(404).json({ message: 'Anomaly not found' });
+      }
+
+      // Generate recommendation based on anomaly type and details
+      let recommendation = '';
+      
+      if (anomaly.type === 'fronthaul') {
+        recommendation = 'Check physical connections between DU and RU. Verify fronthaul timing synchronization is within 100μs threshold. Monitor packet loss rates and communication ratios.';
+      } else if (anomaly.type === 'ue_event') {
+        recommendation = 'Investigate UE attachment procedures. Review context setup timeouts and verify mobility management configuration. Check for mobility handover issues.';
+      } else {
+        recommendation = 'Analyze network logs for pattern recognition. Implement continuous monitoring for this anomaly type. Document findings for future reference.';
+      }
+
+      res.json({ recommendation });
+    } catch (error) {
+      console.error('Failed to get recommendation:', error);
+      res.status(500).json({ message: 'Failed to get recommendation' });
+    }
+  });
+
   return httpServer;
 }
