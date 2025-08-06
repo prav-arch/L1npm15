@@ -8,7 +8,7 @@ This is a full-stack web application designed for L1 network troubleshooting and
 
 ## User Preferences
 
-Preferred communication style: Simple, everyday language.
+Preferred communication style: Simple, everyday language. No emojis should be used anywhere in code, output, or documentation.
 
 ## System Architecture
 

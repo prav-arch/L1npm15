@@ -20,10 +20,10 @@ except ImportError:
 
 def analyze_folder_simple(folder_path):
     """Simple folder analysis without ML dependencies"""
-    print(f"🔍 Analyzing folder: {folder_path}")
+    print(f"Analyzing folder: {folder_path}")
     
     if not os.path.exists(folder_path):
-        print(f"❌ Folder not found: {folder_path}")
+        print(f"ERROR: Folder not found: {folder_path}")
         return
     
     # Find all supported files
@@ -36,17 +36,17 @@ def analyze_folder_simple(folder_path):
                 files.append(os.path.join(root, filename))
     
     if not files:
-        print(f"❌ No supported files found in {folder_path}")
+        print(f"ERROR: No supported files found in {folder_path}")
         print("   Supported formats: .pcap, .cap, .txt, .log")
         return
     
-    print(f"📁 Found {len(files)} files to analyze:")
+    print(f"Found {len(files)} files to analyze:")
     
     anomalies_found = []
     total_files = 0
     
     for file_path in files:
-        print(f"\n📄 Analyzing: {os.path.basename(file_path)}")
+        print(f"\nAnalyzing: {os.path.basename(file_path)}")
         file_size = os.path.getsize(file_path)
         print(f"   Size: {file_size:,} bytes")
         
@@ -55,19 +55,19 @@ def analyze_folder_simple(folder_path):
         
         if file_anomalies:
             anomalies_found.extend(file_anomalies)
-            print(f"   🚨 Found {len(file_anomalies)} anomalies")
+            print(f"   Found {len(file_anomalies)} anomalies")
         else:
-            print("   ✅ No obvious anomalies detected")
+            print("   No obvious anomalies detected")
         
         total_files += 1
     
     # Summary
-    print(f"\n📊 Analysis Summary:")
+    print(f"\nAnalysis Summary:")
     print(f"   Files analyzed: {total_files}")
     print(f"   Total anomalies: {len(anomalies_found)}")
     
     if anomalies_found:
-        print(f"\n🚨 Detected Anomalies:")
+        print(f"\nDetected Anomalies:")
         for i, anomaly in enumerate(anomalies_found[:10]):  # Show first 10
             print(f"   {i+1}. {anomaly['type']}: {anomaly['description']}")
             print(f"      File: {anomaly['source_file']}")
@@ -224,19 +224,19 @@ def analyze_log_basic(file_path):
 
 def run_advanced_analysis(folder_path):
     """Run advanced analysis using existing analyzers if available"""
-    print(f"🤖 Running advanced analysis on: {folder_path}")
+    print(f"Running advanced analysis on: {folder_path}")
     
     try:
         # Try using the ClickHouse analyzer first
         analyzer = FolderAnomalyAnalyzer()
         results = analyzer.analyze_folder(folder_path)
         
-        print(f"✅ Advanced analysis completed")
+        print(f"Advanced analysis completed")
         return results
         
     except Exception as e:
-        print(f"⚠️  Advanced analyzer not available: {e}")
-        print("📋 Falling back to basic analysis...")
+        print(f"WARNING: Advanced analyzer not available: {e}")
+        print("Falling back to basic analysis...")
         return analyze_folder_simple(folder_path)
 
 def save_results(anomalies, output_file):
@@ -251,10 +251,10 @@ def save_results(anomalies, output_file):
         with open(output_file, 'w') as f:
             json.dump(results, f, indent=2, default=str)
         
-        print(f"💾 Results saved to: {output_file}")
+        print(f"Results saved to: {output_file}")
         
     except Exception as e:
-        print(f"❌ Failed to save results: {e}")
+        print(f"ERROR: Failed to save results: {e}")
 
 def main():
     """Main function with command line interface"""
@@ -266,12 +266,12 @@ def main():
     
     args = parser.parse_args()
     
-    print("🔍 L1 Network Anomaly Detection")
+    print("L1 Network Anomaly Detection")
     print("=" * 40)
     
     # Validate folder path
     if not os.path.exists(args.folder_path):
-        print(f"❌ Folder not found: {args.folder_path}")
+        print(f"ERROR: Folder not found: {args.folder_path}")
         sys.exit(1)
     
     # Run analysis
@@ -285,7 +285,7 @@ def main():
         save_results(anomalies, args.output)
     
     # Summary
-    print(f"\n🎯 Final Results:")
+    print(f"\nFinal Results:")
     print(f"   Total anomalies found: {len(anomalies) if anomalies else 0}")
     
     if anomalies:

@@ -14,10 +14,10 @@ from pathlib import Path
 def analyze_log_folder(folder_path):
     """Analyze all log files in a folder for network anomalies"""
     
-    print(f"🔍 Analyzing log folder: {folder_path}")
+    print(f"Analyzing log folder: {folder_path}")
     
     if not os.path.exists(folder_path):
-        print(f"❌ Folder not found: {folder_path}")
+        print(f"ERROR: Folder not found: {folder_path}")
         return []
     
     # Find all supported files
@@ -30,28 +30,28 @@ def analyze_log_folder(folder_path):
                 files.append(os.path.join(root, filename))
     
     if not files:
-        print(f"❌ No supported files found in {folder_path}")
+        print(f"ERROR: No supported files found in {folder_path}")
         print("   Supported formats: .txt, .log, .pcap, .cap")
         return []
     
-    print(f"📁 Found {len(files)} files to analyze")
+    print(f"Found {len(files)} files to analyze")
     
     all_anomalies = []
     files_with_anomalies = 0
     
     for file_path in files:
-        print(f"\n📄 Analyzing: {os.path.basename(file_path)}")
+        print(f"\nAnalyzing: {os.path.basename(file_path)}")
         
         file_anomalies = analyze_single_file(file_path)
         
         if file_anomalies:
             all_anomalies.extend(file_anomalies)
             files_with_anomalies += 1
-            print(f"   🚨 Found {len(file_anomalies)} anomalies")
+            print(f"   Found {len(file_anomalies)} anomalies")
         else:
-            print("   ✅ No anomalies detected")
+            print("   No anomalies detected")
     
-    print(f"\n📊 Summary:")
+    print(f"\nSummary:")
     print(f"   Files analyzed: {len(files)}")
     print(f"   Files with anomalies: {files_with_anomalies}")
     print(f"   Total anomalies found: {len(all_anomalies)}")
@@ -72,7 +72,7 @@ def analyze_single_file(file_path):
             anomalies = analyze_pcap_file_basic(file_path)
             
     except Exception as e:
-        print(f"   ⚠️  Error analyzing {filename}: {e}")
+        print(f"   WARNING: Error analyzing {filename}: {e}")
         anomalies = [{
             'type': 'File Analysis Error',
             'description': f'Could not analyze file: {str(e)}',
@@ -239,7 +239,7 @@ def analyze_pcap_file_basic(file_path):
 def print_detailed_results(anomalies):
     """Print detailed anomaly results"""
     if not anomalies:
-        print("\n✅ No anomalies detected in any files!")
+        print("\nNo anomalies detected in any files!")
         return
     
     # Group by severity
@@ -253,23 +253,23 @@ def print_detailed_results(anomalies):
         by_severity[severity] = by_severity.get(severity, 0) + 1
         by_type[anomaly_type] = by_type.get(anomaly_type, 0) + 1
     
-    print(f"\n🚨 Detected {len(anomalies)} Anomalies:")
+    print(f"\nDetected {len(anomalies)} Anomalies:")
     print("=" * 50)
     
     # Show severity breakdown
-    print("\n📊 By Severity:")
+    print("\nBy Severity:")
     severity_order = ['critical', 'high', 'medium', 'low']
     for sev in severity_order:
         if sev in by_severity:
             print(f"   {sev.upper()}: {by_severity[sev]}")
     
     # Show type breakdown
-    print("\n📋 By Type:")
+    print("\nBy Type:")
     for anomaly_type, count in sorted(by_type.items(), key=lambda x: x[1], reverse=True):
         print(f"   {anomaly_type}: {count}")
     
     # Show first 10 anomalies in detail
-    print(f"\n🔍 Detailed Results (showing first 10):")
+    print(f"\nDetailed Results (showing first 10):")
     print("-" * 50)
     
     for i, anomaly in enumerate(anomalies[:10], 1):
@@ -294,10 +294,10 @@ def save_results_json(anomalies, output_file):
         with open(output_file, 'w') as f:
             json.dump(results, f, indent=2, default=str)
         
-        print(f"💾 Results saved to: {output_file}")
+        print(f"Results saved to: {output_file}")
         
     except Exception as e:
-        print(f"❌ Failed to save results: {e}")
+        print(f"ERROR: Failed to save results: {e}")
 
 def main():
     """Main function with command line interface"""
@@ -309,12 +309,12 @@ def main():
     args = parser.parse_args()
     
     if not args.quiet:
-        print("🔍 Simple L1 Network Log Analyzer")
+        print("Simple L1 Network Log Analyzer")
         print("=" * 40)
     
     # Validate folder
     if not os.path.exists(args.folder_path):
-        print(f"❌ Folder not found: {args.folder_path}")
+        print(f"ERROR: Folder not found: {args.folder_path}")
         sys.exit(1)
     
     # Run analysis
