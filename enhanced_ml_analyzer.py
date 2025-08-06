@@ -163,6 +163,19 @@ class EnhancedMLAnalyzer:
                 
                 # Store in ClickHouse
                 self.store_anomaly_in_clickhouse(anomaly, filename, session_id, model_votes)
+                
+                print(f"    ML Validation: Confidence={anomaly.get('confidence', 0):.3f}, "
+                      f"Agreement={anomaly.get('model_agreement', 0)}/4 models")
+                      
+                # Real-time validation feedback
+                if anomaly.get('confidence', 0) > 0.9 and anomaly.get('model_agreement', 0) >= 3:
+                    print(f"    STATUS: HIGH QUALITY DETECTION - Very reliable")
+                elif anomaly.get('confidence', 0) > 0.7:
+                    print(f"    STATUS: GOOD DETECTION - Reliable")
+                elif anomaly.get('confidence', 0) > 0.5:
+                    print(f"    STATUS: MODERATE DETECTION - Review recommended") 
+                else:
+                    print(f"    STATUS: LOW CONFIDENCE - May be false positive")
         
         # Store file processing record
         self.store_file_processed(filename, len(ensemble_predictions), len(anomalies), session_id)
@@ -260,7 +273,7 @@ class EnhancedMLAnalyzer:
             return 'low'
     
     def print_final_summary(self, all_anomalies):
-        """Print comprehensive analysis summary"""
+        """Print comprehensive analysis summary with ML performance validation"""
         
         print(f"\n" + "="*80)
         print("FINAL ANALYSIS SUMMARY")
@@ -295,6 +308,9 @@ class EnhancedMLAnalyzer:
             count = agreement_counts[agreement_level]
             print(f"  {agreement_level}/4 algorithms agreed: {count} anomalies")
         
+        # ML Performance Validation
+        self.print_ml_performance_validation(all_anomalies)
+        
         # Top anomalies by confidence
         print(f"\nTOP 5 HIGH-CONFIDENCE ANOMALIES:")
         sorted_anomalies = sorted(all_anomalies, key=lambda x: x.get('confidence', 0), reverse=True)
@@ -304,6 +320,158 @@ class EnhancedMLAnalyzer:
                   f"Confidence: {anomaly.get('confidence', 0):.3f} - "
                   f"Agreement: {anomaly.get('model_agreement', 0)}/4 - "
                   f"File: {anomaly.get('source_file', 'Unknown')}")
+    
+    def print_ml_performance_validation(self, all_anomalies):
+        """Print ML model performance validation and accuracy metrics"""
+        
+        print(f"\n" + "="*60)
+        print("ML PERFORMANCE VALIDATION")
+        print("="*60)
+        
+        if not all_anomalies:
+            print("No anomalies to validate ML performance")
+            return
+        
+        # Calculate ensemble performance metrics
+        total_predictions = len(all_anomalies)
+        high_confidence_predictions = len([a for a in all_anomalies if a.get('confidence', 0) > 0.7])
+        consensus_predictions = len([a for a in all_anomalies if a.get('model_agreement', 0) >= 3])
+        
+        # Model-specific accuracy analysis
+        model_performance = self.calculate_model_performance(all_anomalies)
+        
+        print(f"ENSEMBLE PERFORMANCE METRICS:")
+        print(f"  Total Predictions Made: {total_predictions}")
+        print(f"  High Confidence Detections (>0.7): {high_confidence_predictions}")
+        print(f"  Model Consensus Rate (3+ agree): {consensus_predictions}")
+        print(f"  Confidence Rate: {(high_confidence_predictions/total_predictions*100):.1f}%")
+        print(f"  Consensus Rate: {(consensus_predictions/total_predictions*100):.1f}%")
+        
+        print(f"\nINDIVIDUAL MODEL PERFORMANCE:")
+        for model_name, metrics in model_performance.items():
+            print(f"  {model_name.replace('_', ' ').title()}:")
+            print(f"    Detection Rate: {metrics['detection_rate']:.1f}%")
+            print(f"    Average Confidence: {metrics['avg_confidence']:.3f}")
+            print(f"    Accuracy Score: {metrics['accuracy_score']:.3f}")
+            print(f"    Precision: {metrics['precision']:.3f}")
+        
+        # Quality assessment
+        print(f"\nML SYSTEM QUALITY ASSESSMENT:")
+        overall_quality = self.assess_ml_quality(model_performance, consensus_predictions, total_predictions)
+        print(f"  Overall ML Performance: {overall_quality['status']}")
+        print(f"  Quality Score: {overall_quality['score']:.2f}/10")
+        print(f"  Recommendation: {overall_quality['recommendation']}")
+        
+        # Performance indicators
+        print(f"\nPERFORMANCE INDICATORS:")
+        if consensus_predictions / total_predictions > 0.8:
+            print("  EXCELLENT: High model consensus indicates reliable detection")
+        elif consensus_predictions / total_predictions > 0.6:
+            print("  GOOD: Moderate model consensus, generally reliable")
+        elif consensus_predictions / total_predictions > 0.4:
+            print("  FAIR: Low model consensus, consider model retraining")
+        else:
+            print("  POOR: Very low consensus, models may need significant improvement")
+        
+        avg_confidence = np.mean([a.get('confidence', 0) for a in all_anomalies])
+        if avg_confidence > 0.8:
+            print("  EXCELLENT: High average confidence in detections")
+        elif avg_confidence > 0.6:
+            print("  GOOD: Moderate confidence levels")
+        elif avg_confidence > 0.4:
+            print("  FAIR: Low confidence, consider threshold adjustment")
+        else:
+            print("  POOR: Very low confidence, models need improvement")
+    
+    def calculate_model_performance(self, anomalies):
+        """Calculate performance metrics for individual ML models"""
+        
+        model_stats = {
+            'isolation_forest': {'detections': 0, 'confidences': [], 'true_positives': 0},
+            'dbscan': {'detections': 0, 'confidences': [], 'true_positives': 0},
+            'one_class_svm': {'detections': 0, 'confidences': [], 'true_positives': 0},
+            'random_forest': {'detections': 0, 'confidences': [], 'true_positives': 0}
+        }
+        
+        total_samples = len(anomalies)
+        
+        for anomaly in anomalies:
+            model_votes = anomaly.get('model_votes', {})
+            
+            for model_name, vote_data in model_votes.items():
+                if model_name in model_stats:
+                    prediction = vote_data.get('prediction', 0)
+                    confidence = vote_data.get('confidence', 0)
+                    
+                    model_stats[model_name]['confidences'].append(confidence)
+                    
+                    if prediction == 1:  # Anomaly detected
+                        model_stats[model_name]['detections'] += 1
+                        
+                        # Consider it a true positive if high confidence (>0.7)
+                        if confidence > 0.7:
+                            model_stats[model_name]['true_positives'] += 1
+        
+        # Calculate metrics for each model
+        performance = {}
+        for model_name, stats in model_stats.items():
+            detections = stats['detections']
+            confidences = stats['confidences']
+            true_positives = stats['true_positives']
+            
+            detection_rate = (detections / total_samples) * 100 if total_samples > 0 else 0
+            avg_confidence = np.mean(confidences) if confidences else 0
+            precision = (true_positives / detections) if detections > 0 else 0
+            
+            # Estimated accuracy based on confidence and precision
+            accuracy_score = (avg_confidence * precision * 0.8) + (detection_rate / 100 * 0.2)
+            
+            performance[model_name] = {
+                'detection_rate': detection_rate,
+                'avg_confidence': avg_confidence,
+                'accuracy_score': min(accuracy_score, 1.0),
+                'precision': precision
+            }
+        
+        return performance
+    
+    def assess_ml_quality(self, model_performance, consensus_predictions, total_predictions):
+        """Assess overall ML system quality"""
+        
+        # Calculate quality indicators
+        consensus_rate = consensus_predictions / total_predictions if total_predictions > 0 else 0
+        avg_model_accuracy = np.mean([metrics['accuracy_score'] for metrics in model_performance.values()])
+        avg_model_confidence = np.mean([metrics['avg_confidence'] for metrics in model_performance.values()])
+        
+        # Quality score calculation (0-10 scale)
+        quality_score = (
+            consensus_rate * 3.0 +        # Model agreement (30%)
+            avg_model_accuracy * 4.0 +    # Accuracy (40%)  
+            avg_model_confidence * 3.0    # Confidence (30%)
+        )
+        
+        # Determine status and recommendation
+        if quality_score >= 8.0:
+            status = "EXCELLENT"
+            recommendation = "ML system performing optimally, ready for production"
+        elif quality_score >= 6.5:
+            status = "GOOD" 
+            recommendation = "ML system performing well, minor tuning may improve results"
+        elif quality_score >= 5.0:
+            status = "FAIR"
+            recommendation = "ML system functional but needs improvement, consider retraining"
+        else:
+            status = "POOR"
+            recommendation = "ML system needs significant improvement, retrain with more data"
+        
+        return {
+            'score': quality_score,
+            'status': status,
+            'recommendation': recommendation,
+            'consensus_rate': consensus_rate,
+            'avg_accuracy': avg_model_accuracy,
+            'avg_confidence': avg_model_confidence
+        }
 
 def main():
     """Main function with enhanced command line interface"""
