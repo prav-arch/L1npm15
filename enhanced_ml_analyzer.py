@@ -1,0 +1,360 @@
+#!/usr/bin/env python3
+"""
+Enhanced ML Anomaly Analyzer with Algorithm Details and ClickHouse Integration
+Shows ML algorithm outputs, confidence scores, and stores results in database
+"""
+
+import os
+import sys
+import json
+import argparse
+from datetime import datetime
+from pathlib import Path
+import numpy as np
+import pandas as pd
+
+try:
+    from ml_inference_engine import L1MLInferenceEngine
+    from ml_model_trainer import L1NetworkMLTrainer
+    import clickhouse_connect
+    ML_AVAILABLE = True
+except ImportError as e:
+    print(f"ML dependencies not available: {e}")
+    ML_AVAILABLE = False
+
+class EnhancedMLAnalyzer:
+    """Enhanced analyzer with detailed ML algorithm reporting"""
+    
+    def __init__(self, model_dir='trained_models'):
+        self.model_dir = model_dir
+        self.inference_engine = None
+        self.clickhouse_client = None
+        
+        if ML_AVAILABLE:
+            self.inference_engine = L1MLInferenceEngine(model_dir)
+            self.setup_clickhouse()
+    
+    def setup_clickhouse(self):
+        """Setup ClickHouse connection"""
+        try:
+            self.clickhouse_client = clickhouse_connect.get_client(
+                host='localhost',
+                port=8123,
+                username='default',
+                password='',
+                database='l1_anomaly_detection'
+            )
+            print("ClickHouse connection established")
+        except Exception as e:
+            print(f"ClickHouse connection failed: {e}")
+            self.clickhouse_client = None
+    
+    def analyze_folder_with_ml_details(self, folder_path):
+        """Analyze folder with detailed ML algorithm outputs"""
+        
+        print(f"Enhanced ML Analysis: {folder_path}")
+        print("=" * 60)
+        
+        if not ML_AVAILABLE:
+            print("ERROR: ML dependencies not available")
+            return []
+        
+        if not self.inference_engine:
+            print("ERROR: ML inference engine not initialized")
+            return []
+        
+        # Find all supported files
+        supported_extensions = ['.txt', '.log', '.pcap', '.cap']
+        files = []
+        
+        for root, dirs, filenames in os.walk(folder_path):
+            for filename in filenames:
+                if any(filename.lower().endswith(ext) for ext in supported_extensions):
+                    files.append(os.path.join(root, filename))
+        
+        if not files:
+            print(f"ERROR: No supported files found in {folder_path}")
+            return []
+        
+        print(f"Found {len(files)} files to analyze")
+        
+        all_anomalies = []
+        session_id = self.create_analysis_session(len(files))
+        
+        for file_path in files:
+            print(f"\n" + "="*80)
+            print(f"ANALYZING FILE: {os.path.basename(file_path)}")
+            print("="*80)
+            
+            file_anomalies = self.analyze_single_file_detailed(file_path, session_id)
+            if file_anomalies:
+                all_anomalies.extend(file_anomalies)
+        
+        self.print_final_summary(all_anomalies)
+        return all_anomalies
+    
+    def analyze_single_file_detailed(self, file_path, session_id):
+        """Analyze single file with detailed ML algorithm reporting"""
+        
+        filename = os.path.basename(file_path)
+        file_size = os.path.getsize(file_path)
+        
+        print(f"File: {filename}")
+        print(f"Size: {file_size:,} bytes")
+        
+        # Run ML analysis
+        ml_results = self.inference_engine.analyze_file(file_path)
+        
+        if not ml_results or 'anomalies' not in ml_results:
+            print("No ML results obtained")
+            return []
+        
+        anomalies = ml_results['anomalies']
+        ml_details = ml_results.get('ml_results', {})
+        
+        print(f"\nML ALGORITHM ANALYSIS RESULTS:")
+        print("-" * 50)
+        
+        # Show individual algorithm results
+        predictions = ml_details.get('predictions', {})
+        confidence_scores = ml_details.get('confidence_scores', {})
+        
+        for algorithm_name in ['isolation_forest', 'dbscan', 'one_class_svm', 'random_forest']:
+            if algorithm_name in predictions:
+                pred_array = predictions[algorithm_name]
+                conf_array = confidence_scores.get(algorithm_name, [])
+                
+                anomaly_count = np.sum(pred_array)
+                avg_confidence = np.mean(conf_array) if len(conf_array) > 0 else 0
+                
+                print(f"{algorithm_name.replace('_', ' ').title()}:")
+                print(f"  Anomalies detected: {anomaly_count}/{len(pred_array)}")
+                print(f"  Average confidence: {avg_confidence:.3f}")
+                print(f"  Detection rate: {(anomaly_count/len(pred_array)*100):.1f}%")
+        
+        print(f"\nENSEMBLE VOTING RESULTS:")
+        print("-" * 30)
+        
+        ensemble_predictions = ml_details.get('ensemble_prediction', [])
+        high_confidence_anomalies = [a for a in ensemble_predictions if a.get('is_anomaly') and a.get('confidence', 0) > 0.7]
+        
+        print(f"Total samples analyzed: {len(ensemble_predictions)}")
+        print(f"Ensemble anomalies found: {len([a for a in ensemble_predictions if a.get('is_anomaly')])}")
+        print(f"High confidence anomalies: {len(high_confidence_anomalies)}")
+        
+        if anomalies:
+            print(f"\nDETAILED ANOMALY BREAKDOWN:")
+            print("-" * 40)
+            
+            for i, anomaly in enumerate(anomalies, 1):
+                print(f"\nANOMALY #{i}:")
+                print(f"  Location: Packet #{anomaly.get('packet_number', 'N/A')}")
+                print(f"  Confidence: {anomaly.get('confidence', 0):.3f}")
+                print(f"  Model Agreement: {anomaly.get('model_agreement', 0)}/4 algorithms")
+                
+                # Show individual model votes
+                model_votes = anomaly.get('model_votes', {})
+                print(f"  Algorithm Votes:")
+                for model, vote_data in model_votes.items():
+                    vote = vote_data.get('prediction', 0)
+                    conf = vote_data.get('confidence', 0)
+                    status = "ANOMALY" if vote == 1 else "NORMAL"
+                    print(f"    {model.replace('_', ' ').title()}: {status} ({conf:.3f})")
+                
+                # Store in ClickHouse
+                self.store_anomaly_in_clickhouse(anomaly, filename, session_id, model_votes)
+        
+        # Store file processing record
+        self.store_file_processed(filename, len(ensemble_predictions), len(anomalies), session_id)
+        
+        return anomalies
+    
+    def create_analysis_session(self, file_count):
+        """Create new analysis session record"""
+        session_id = f"session_{datetime.now().strftime('%Y%m%d_%H%M%S')}"
+        
+        if self.clickhouse_client:
+            try:
+                self.clickhouse_client.command(f"""
+                    INSERT INTO sessions 
+                    (session_id, start_time, files_to_process, status)
+                    VALUES 
+                    ('{session_id}', now(), {file_count}, 'processing')
+                """)
+                print(f"Created analysis session: {session_id}")
+            except Exception as e:
+                print(f"Failed to create session: {e}")
+        
+        return session_id
+    
+    def store_anomaly_in_clickhouse(self, anomaly, filename, session_id, model_votes):
+        """Store anomaly in ClickHouse database"""
+        
+        if not self.clickhouse_client:
+            return
+        
+        try:
+            # Prepare algorithm details
+            algorithm_results = json.dumps({
+                'model_votes': model_votes,
+                'ensemble_confidence': anomaly.get('confidence', 0),
+                'model_agreement': anomaly.get('model_agreement', 0)
+            })
+            
+            # Determine anomaly type based on content
+            anomaly_type = self.classify_anomaly_type(filename, anomaly)
+            severity = self.determine_severity(anomaly.get('confidence', 0), anomaly.get('model_agreement', 0))
+            
+            self.clickhouse_client.command(f"""
+                INSERT INTO anomalies 
+                (timestamp, anomaly_type, description, severity, source_file, 
+                 packet_number, session_id, confidence_score, ml_algorithm_details, status)
+                VALUES 
+                (now(), '{anomaly_type}', 'ML detected anomaly in {filename}', 
+                 '{severity}', '{filename}', {anomaly.get('packet_number', 0)}, 
+                 '{session_id}', {anomaly.get('confidence', 0)}, '{algorithm_results}', 'active')
+            """)
+            
+        except Exception as e:
+            print(f"Failed to store anomaly: {e}")
+    
+    def store_file_processed(self, filename, total_samples, anomalies_found, session_id):
+        """Store file processing record"""
+        
+        if not self.clickhouse_client:
+            return
+        
+        try:
+            self.clickhouse_client.command(f"""
+                INSERT INTO processed_files 
+                (filename, processing_time, total_samples, anomalies_detected, 
+                 session_id, processing_status)
+                VALUES 
+                ('{filename}', now(), {total_samples}, {anomalies_found}, 
+                 '{session_id}', 'completed')
+            """)
+            
+        except Exception as e:
+            print(f"Failed to store file record: {e}")
+    
+    def classify_anomaly_type(self, filename, anomaly):
+        """Classify anomaly type based on context"""
+        if 'du' in filename.lower() or 'ru' in filename.lower():
+            return 'DU-RU Communication'
+        elif 'ue' in filename.lower():
+            return 'UE Event Pattern'
+        elif 'timing' in filename.lower() or 'sync' in filename.lower():
+            return 'Timing Synchronization'
+        else:
+            return 'Protocol Violation'
+    
+    def determine_severity(self, confidence, model_agreement):
+        """Determine severity based on confidence and model agreement"""
+        if confidence > 0.9 and model_agreement >= 3:
+            return 'critical'
+        elif confidence > 0.7 and model_agreement >= 2:
+            return 'high'
+        elif confidence > 0.5:
+            return 'medium'
+        else:
+            return 'low'
+    
+    def print_final_summary(self, all_anomalies):
+        """Print comprehensive analysis summary"""
+        
+        print(f"\n" + "="*80)
+        print("FINAL ANALYSIS SUMMARY")
+        print("="*80)
+        
+        if not all_anomalies:
+            print("No anomalies detected across all files")
+            return
+        
+        # Group by confidence levels
+        confidence_groups = {
+            'Very High (>0.9)': [a for a in all_anomalies if a.get('confidence', 0) > 0.9],
+            'High (0.7-0.9)': [a for a in all_anomalies if 0.7 <= a.get('confidence', 0) <= 0.9],
+            'Medium (0.5-0.7)': [a for a in all_anomalies if 0.5 <= a.get('confidence', 0) < 0.7],
+            'Low (<0.5)': [a for a in all_anomalies if a.get('confidence', 0) < 0.5]
+        }
+        
+        print(f"TOTAL ANOMALIES FOUND: {len(all_anomalies)}")
+        print("\nCONFIDENCE DISTRIBUTION:")
+        for level, anomalies in confidence_groups.items():
+            if anomalies:
+                print(f"  {level}: {len(anomalies)} anomalies")
+        
+        # Model agreement analysis
+        print("\nMODEL AGREEMENT ANALYSIS:")
+        agreement_counts = {}
+        for anomaly in all_anomalies:
+            agreement = anomaly.get('model_agreement', 0)
+            agreement_counts[agreement] = agreement_counts.get(agreement, 0) + 1
+        
+        for agreement_level in sorted(agreement_counts.keys(), reverse=True):
+            count = agreement_counts[agreement_level]
+            print(f"  {agreement_level}/4 algorithms agreed: {count} anomalies")
+        
+        # Top anomalies by confidence
+        print(f"\nTOP 5 HIGH-CONFIDENCE ANOMALIES:")
+        sorted_anomalies = sorted(all_anomalies, key=lambda x: x.get('confidence', 0), reverse=True)
+        
+        for i, anomaly in enumerate(sorted_anomalies[:5], 1):
+            print(f"  {i}. Packet #{anomaly.get('packet_number', 'N/A')} - "
+                  f"Confidence: {anomaly.get('confidence', 0):.3f} - "
+                  f"Agreement: {anomaly.get('model_agreement', 0)}/4 - "
+                  f"File: {anomaly.get('source_file', 'Unknown')}")
+
+def main():
+    """Main function with enhanced command line interface"""
+    parser = argparse.ArgumentParser(description='Enhanced ML Anomaly Analysis with Algorithm Details')
+    parser.add_argument('folder_path', help='Path to folder containing network files')
+    parser.add_argument('--model-dir', '-m', default='trained_models', help='Trained models directory')
+    parser.add_argument('--output', '-o', help='Output JSON file for results')
+    parser.add_argument('--confidence-threshold', '-c', type=float, default=0.7, 
+                       help='Minimum confidence threshold for reporting')
+    
+    args = parser.parse_args()
+    
+    print("Enhanced ML L1 Network Anomaly Detection")
+    print("=" * 50)
+    
+    # Validate inputs
+    if not os.path.exists(args.folder_path):
+        print(f"ERROR: Folder not found: {args.folder_path}")
+        sys.exit(1)
+    
+    if not os.path.exists(args.model_dir):
+        print(f"ERROR: Model directory not found: {args.model_dir}")
+        print("Please train ML models first using: python3 ml_model_trainer.py")
+        sys.exit(1)
+    
+    # Run enhanced analysis
+    analyzer = EnhancedMLAnalyzer(model_dir=args.model_dir)
+    analyzer.inference_engine.confidence_threshold = args.confidence_threshold
+    
+    anomalies = analyzer.analyze_folder_with_ml_details(args.folder_path)
+    
+    # Save results if requested
+    if args.output:
+        results = {
+            'analysis_timestamp': datetime.now().isoformat(),
+            'folder_analyzed': args.folder_path,
+            'confidence_threshold': args.confidence_threshold,
+            'total_anomalies': len(anomalies),
+            'anomalies': anomalies
+        }
+        
+        try:
+            with open(args.output, 'w') as f:
+                json.dump(results, f, indent=2, default=str)
+            print(f"\nResults saved to: {args.output}")
+        except Exception as e:
+            print(f"ERROR: Failed to save results: {e}")
+    
+    print(f"\nAnalysis completed. Found {len(anomalies)} anomalies.")
+    return len(anomalies)
+
+if __name__ == "__main__":
+    exit_code = main()
+    sys.exit(0 if exit_code == 0 else 1)
